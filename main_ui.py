@@ -27,6 +27,7 @@ from core.Agent.KnowledgeAssistant import KnowledgeAssistant
 from core.Agent.ActionAgent import ActionAssistant
 from config_loader import load_config_to_env, check_config
 from dotenv import load_dotenv
+from config_tester import test_api_config
 
 # 配置文件路径
 CONFIG_FILE = "config.json"
@@ -205,6 +206,50 @@ def config_setup_page():
                 st.error("❌ 配置保存失败！")
                 return False
     
+    # 测试配置功能
+    st.markdown("---")
+    st.subheader("🧪 测试配置")
+    st.markdown("点击下方按钮测试当前配置是否可用")
+
+    # 获取当前配置用于测试
+    test_config = load_config()
+    test_base_url = test_config.get("openai_baseurl", "")
+    test_api_key = test_config.get("openai_key", "")
+    test_model = test_config.get("KnowledgeAssistant", "zai-org/GLM-4.5-Air")
+
+    # 检查是否有足够的配置进行测试
+    can_test = bool(test_base_url and test_api_key)
+
+    if not can_test:
+        st.warning("⚠️ 请先保存 OpenAI Base URL 和 API Key 配置后再进行测试")
+
+    if st.button("🧪 测试配置", type="secondary", disabled=not can_test):
+        with st.spinner("正在测试 API 配置，请稍候..."):
+            try:
+                # 运行异步测试函数
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                result = loop.run_until_complete(
+                    test_api_config(
+                        base_url=test_base_url,
+                        api_key=test_api_key,
+                        model=test_model
+                    )
+                )
+                loop.close()
+
+                # 显示测试结果
+                if result.success:
+                    st.success(f"✅ 配置测试成功！")
+                    st.info(f"🤖 模型响应: {result.response}")
+                    st.caption(f"⏱️ 响应延迟: {result.latency_ms:.2f} ms | 📦 测试模型: {result.model}")
+                else:
+                    st.error(f"❌ 配置测试失败: {result.error}")
+                    st.caption(f"⏱️ 响应延迟: {result.latency_ms:.2f} ms | 📦 测试模型: {result.model}")
+
+            except Exception as e:
+                st.error(f"❌ 测试过程中发生错误: {str(e)}")
+
     # 显示当前配置状态
     st.markdown("---")
     st.subheader("📊 当前配置状态")

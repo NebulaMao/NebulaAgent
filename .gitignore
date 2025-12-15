@@ -18,5 +18,8 @@ wheels/
 # claude code
 CLAUDE.md
 
+# kiro
+.kiro/
+
 # 配置文件
 config.json
